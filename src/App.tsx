@@ -369,8 +369,8 @@ export default function App() {
 
       {/* ---------- MENU ---------- */}
       {phase === 'menu' && (
-        <div className="menu-overlay overlay-in absolute inset-0 flex items-center justify-center overflow-y-auto bg-[radial-gradient(ellipse_at_center,rgba(29,28,23,0.18),rgba(6,8,8,0.92))] p-3 sm:p-4">
-          <div className="menu-content rise-in w-full max-w-md space-y-4 py-4 text-center sm:space-y-6 sm:py-6">
+        <div className="menu-overlay overlay-in absolute inset-0 flex items-start justify-center overflow-y-auto bg-[radial-gradient(ellipse_at_center,rgba(29,28,23,0.18),rgba(6,8,8,0.92))] p-3 sm:p-4">
+          <div className="menu-content rise-in my-auto w-full max-w-md space-y-3 py-2 text-center sm:space-y-4 sm:py-3">
             <div className="float-slow">
               <p className="font-display text-xs font-bold uppercase tracking-[0.5em] text-amber-300/80">ASTEROID SALVAGE DIVISION</p>
               <h1 className="title-glow mt-2 font-display text-4xl font-black leading-none tracking-tight sm:text-6xl">
@@ -378,7 +378,7 @@ export default function App() {
                 <br />
                 <span className="bg-gradient-to-r from-amber-300 via-orange-400 to-stone-200 bg-clip-text text-transparent">SURVIVOR</span>
               </h1>
-              <p className="mt-3 text-base text-stone-100/70">Desktop waves hit all at once; enemy counts, speed, and damage climb every round. Leftover XP is absorbed at wave clear. A boss awaits every 5th wave.</p>
+              <p className="mt-3 text-base text-stone-100/70">Desktop waves hit all at once. Every round stacks enemies, HP, speed, and damage; bosses keep scaling every cycle. Leftover XP is absorbed at wave clear.</p>
             </div>
 
             <div className="panel rounded-2xl p-3 text-left">
