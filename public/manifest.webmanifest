@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Arena Survivor — Asteroid Salvage",
+  "short_name": "Arena Survivor",
+  "description": "An industrial asteroid-salvage survivor roguelite. Hold the line against endless waves.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0e10",
+  "theme_color": "#171b1c",
+  "icons": [
+    { "src": "/arena-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/arena-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/arena-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "categories": ["games", "entertainment"]
+}
