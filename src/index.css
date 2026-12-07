@@ -112,6 +112,12 @@ body {
   transition: width 0.18s ease-out;
 }
 
+.menu-overlay {
+  scrollbar-width: none;
+}
+.menu-overlay::-webkit-scrollbar { display: none; }
+.menu-content { margin-block: auto; }
+
 @media (max-width: 640px) {
   .menu-overlay,
   .gameover-overlay,

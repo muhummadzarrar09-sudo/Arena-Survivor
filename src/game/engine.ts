@@ -6,7 +6,7 @@ export type Difficulty = 'cadet' | 'standard' | 'nightmare';
 export const DIFFICULTIES: Record<Difficulty, { label: string; hint: string; hp: number; damage: number; speed: number; spawn: number; score: number }> = {
   cadet: { label: 'Cadet', hint: 'A little room to learn', hp: 0.78, damage: 0.72, speed: 0.92, spawn: 1.22, score: 0.75 },
   standard: { label: 'Standard', hint: 'No free rides', hp: 1, damage: 1, speed: 1, spawn: 1, score: 1 },
-  nightmare: { label: 'Nightmare', hint: 'Relentless hordes. No mercy.', hp: 1.65, damage: 1.75, speed: 1.2, spawn: 0.68, score: 1.5 },
+  nightmare: { label: 'Nightmare', hint: 'Hordes, boss spikes, no mercy.', hp: 1.75, damage: 1.9, speed: 1.25, spawn: 0.62, score: 1.5 },
 };
 
 export interface Player {
@@ -621,15 +621,17 @@ export class Engine {
       // Large viewports get the full threat wave in one hit. Small touch screens
       // use a capped trickle so the action stays playable and performant.
       if (this.spawnQueue.length > 0) {
-        const activeCap = this.W < 600 ? 32 : 55;
+        const activeCap = this.W < 600
+          ? Math.min(52, 32 + Math.floor(this.wave / 4))
+          : Math.min(90, 55 + Math.floor(this.wave / 5) * 2);
         if (this.W >= 900) {
           while (this.spawnQueue.length > 0) this.spawnEnemy(this.spawnQueue.pop()!);
         } else {
           this.spawnT -= dt;
-          const interval = (this.waveBossName ? 0.5 : Math.max(0.1, 0.42 - this.wave * 0.015)) * DIFFICULTIES[this.difficulty].spawn;
+          const interval = (this.waveBossName ? Math.max(0.14, 0.5 - this.wave * 0.005) : Math.max(0.07, 0.42 - this.wave * 0.012)) * DIFFICULTIES[this.difficulty].spawn;
           if (this.spawnT <= 0 && this.enemies.length < activeCap) {
             this.spawnT = interval;
-            const batch = this.wave >= 8 ? 2 : 1;
+            const batch = this.wave < 8 ? 1 : Math.min(5, 2 + Math.floor((this.wave - 8) / 10));
             for (let i = 0; i < batch && this.spawnQueue.length > 0 && this.enemies.length < activeCap; i++) {
               this.spawnEnemy(this.spawnQueue.pop()!);
             }
@@ -661,26 +663,29 @@ export class Engine {
   }
 
   // ---------- waves ----------
-  private hpMul(w: number) { return (1 + (w - 1) * 0.2 + w * w * 0.003) * DIFFICULTIES[this.difficulty].hp; }
+  private hpMul(w: number) {
+    // Every wave compounds survivability; this has no late-game plateau.
+    return (1 + (w - 1) * 0.24 + w * w * 0.0045) * DIFFICULTIES[this.difficulty].hp;
+  }
 
   private buildWave(n: number): { queue: Kind[]; bossName: string } {
     const q: Kind[] = [];
     const push = (kind: Kind, c: number) => { for (let i = 0; i < c; i++) q.push(kind); };
     const addReinforcements = () => {
-      // Start with 20–30 reinforcements, then add about 24 more to the pack
-      // every wave so total wave sizes keep scaling instead of plateauing.
-      // Advanced enemies enter the mix as they unlock.
-      const count = 20 + Math.floor(Math.random() * 11) + Math.max(0, n - 1) * 24;
+      // Add 20–30 fresh reinforcements, then +28 more per wave forever.
+      // Late waves steadily replace fodder with ranged and elite threats.
+      const count = 20 + Math.floor(Math.random() * 11) + Math.max(0, n - 1) * 28;
+      const lateMix = Math.min(0.12, Math.max(0, n - 10) * 0.0025);
       for (let i = 0; i < count; i++) {
         const roll = Math.random();
-        const kind: Kind = n >= 10 && roll < 0.1 ? 'railgunner'
-          : n >= 8 && roll < 0.2 ? 'mortar'
-            : n >= 6 && roll < 0.3 ? 'spitter'
-              : n >= 4 && roll < 0.42 ? 'dasher'
-              : n >= 3 && roll < 0.52 ? 'splitter'
-                : n >= 4 && roll < 0.66 ? 'brute'
-                  : n >= 2 && roll < 0.82 ? 'runner'
-                    : n >= 3 && roll < 0.92 ? 'wisp' : 'grunt';
+        const kind: Kind = n >= 10 && roll < 0.1 + lateMix ? 'railgunner'
+          : n >= 8 && roll < 0.2 + lateMix ? 'mortar'
+            : n >= 6 && roll < 0.3 + lateMix ? 'spitter'
+              : n >= 4 && roll < 0.42 + lateMix ? 'dasher'
+                : n >= 3 && roll < 0.52 + lateMix ? 'splitter'
+                  : n >= 4 && roll < 0.66 + lateMix ? 'brute'
+                    : n >= 2 && roll < 0.82 + lateMix ? 'runner'
+                      : n >= 3 && roll < Math.min(0.99, 0.92 + lateMix) ? 'wisp' : 'grunt';
         q.push(kind);
       }
     };
@@ -793,12 +798,13 @@ export class Engine {
   private spawnAt(kind: Kind, x: number, y: number) {
     const def = KINDS[kind];
     const mul = this.hpMul(Math.max(1, this.wave));
-    const hp = def.hp * mul;
+    const bossCycles = Math.floor(Math.max(0, this.wave - 1) / 5);
+    const hp = def.hp * mul * (def.boss ? 1 + bossCycles * 0.075 : 1);
     const summons = kind === 'warden' ? 8 : kind === 'hive' || kind === 'tempest' ? 10 : kind === 'titan' || kind === 'devourer' ? 8 : 0;
     this.enemies.push({
       kind, x, y, vx: 0, vy: 0, kx: 0, ky: 0, r: def.r, hp, maxHp: hp,
-      speed: def.speed * (1 + Math.min(0.75, this.wave * 0.014)) * DIFFICULTIES[this.difficulty].speed,
-      dmg: Math.round(def.dmg * (1 + this.wave * 0.045) * DIFFICULTIES[this.difficulty].damage),
+      speed: def.speed * (1 + Math.min(1, this.wave * 0.017)) * DIFFICULTIES[this.difficulty].speed,
+      dmg: Math.round(def.dmg * (1 + this.wave * 0.055 + this.wave * this.wave * 0.00035) * DIFFICULTIES[this.difficulty].damage * (def.boss ? 1 + bossCycles * 0.025 : 1)),
       xp: def.xp, score: def.score, color: def.color, name: def.name, boss: def.boss,
       flash: 0, cd: 0, wob: Math.random() * TAU, alive: true,
       slowT: 0, shootCd: rnd(1, 2.4), summonCd: 3, summonsLeft: summons,
